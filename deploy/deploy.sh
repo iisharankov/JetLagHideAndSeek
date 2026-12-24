@@ -2,7 +2,7 @@
 # Deploys the latest code on the server: pulls, rebuilds the app images and
 # restarts the app. Map data, the games database and the photos are kept.
 #
-#   deploy/deploy.sh            pull, rebuild web + api (+ updater), restart
+#   deploy/deploy.sh            pull, rebuild web + api, restart
 #   deploy/deploy.sh --no-pull  rebuild and restart what is checked out
 #
 # Afterwards give the containers a minute, then run deploy/check.sh. If the
@@ -34,9 +34,10 @@ if [ "$pull" -eq 1 ]; then
 fi
 after=$(git rev-parse --short HEAD)
 
-# The updater image is rebuilt too, so update-data.sh always runs the code
-# that is checked out.
-docker compose --profile tools build web api updater
+# --pull fetches the current base images; a new OS_UPDATES makes Docker install
+# the system's updates again instead of reusing its cache (see the Dockerfile).
+# update-data.sh builds the updater image itself.
+docker compose build --pull --build-arg OS_UPDATES="$(date +%s)" web api
 # --remove-orphans drops containers of services no longer in the compose file.
 docker compose up -d --remove-orphans web api
 docker image prune -f >/dev/null

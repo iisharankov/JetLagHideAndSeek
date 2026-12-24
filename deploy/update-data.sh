@@ -16,18 +16,23 @@
 # Cron (04:00 on the 1st of each month):
 #   0 4 1 * * /path/to/repo/deploy/update-data.sh >> /var/log/jetlag-refresh.log 2>&1
 #
-# On the server this runs itself inside the `updater` container (built by
-# deploy.sh), where it writes to /data:
+# On the server this builds the `updater` image from the code that is checked
+# out, runs itself inside it, and removes the image afterwards, so it isn't
+# left on the disk to age. Inside, it writes to /data:
 #   /data/osm/region.osm.pbf       the OpenStreetMap extract the data is built from
 #   /data/elevation/               elevation tiles (downloaded once, ~100 MB)
 #   /data/datasets/                places, stations and borders, served by `web`
 #   /data/tiles/basemap.pmtiles    vector basemap tiles, served by `web`
 set -euo pipefail
 
-# Outside the container: run this script inside it.
+# Outside the container: build the image, run this script inside it, and
+# remove the image, also after a failed run.
 if [ ! -f /app/build-datasets.mjs ]; then
     cd "$(dirname "$0")"
-    exec docker compose run --rm -e AREA="${AREA:-}" updater
+    trap 'docker image rm jetlag-updater >/dev/null || echo "Note: the jetlag-updater image is still there (docker image rm jetlag-updater)."' EXIT
+    docker compose --profile tools build --pull --build-arg OS_UPDATES="$(date +%s)" updater
+    docker compose run --rm -e AREA="${AREA:-}" updater
+    exit
 fi
 
 AREA="${AREA:-}"

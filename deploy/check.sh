@@ -61,6 +61,18 @@ if docker compose ps --format '{{.Service}}' 2>/dev/null | grep -qvE '^(web|api)
     warn "extra containers in the stack: $(docker compose ps --format '{{.Service}}' | grep -vE '^(web|api)$' | tr '\n' ' ')"
 fi
 
+# npm and its like bring packages of their own that security scans flag; the
+# Dockerfile removes them. "looked" says the search itself ran.
+managers=$(docker compose exec -T api sh -c '
+    for path in /usr/local/lib/node_modules/* /opt/yarn-*; do [ -e "$path" ] && echo "$path"; done
+    for name in npm npx corepack yarn pnpm; do command -v "$name"; done
+    echo looked' </dev/null 2>/dev/null | tr '\n' ' ')
+case "$managers" in
+    "looked ") ok "no package managers in the api container" ;;
+    *"looked ") fail "package managers in the api container: ${managers% looked } (deploy/Dockerfile should remove them)" ;;
+    *) fail "couldn't look for package managers in the api container (is it running?)" ;;
+esac
+
 echo "== The app (web container)"
 if [ "$(status "$WEB/")" = "200" ]; then
     ct=$(header content-type "$WEB/")

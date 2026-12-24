@@ -1,8 +1,8 @@
 # Questions and your steps
 
-Updated 2026-11-14 (round 49). Write after `> **Answer:**`. "yes" takes the suggestion. A blank means you haven't answered: it stays here and nothing is built for it. Answered items move to agentic_docs/rounds/.
+Updated 2026-12-24 (round 50). Write after `> **Answer:**`. "yes" takes the suggestion. A blank means you haven't answered: it stays here and nothing is built for it. Answered items move to agentic_docs/rounds/.
 
-**Only 5 minutes?** S1 (deploy rounds 32–49), then S9 (Munich and Toronto, about an hour, mostly waiting), then try the two cards (Q59) and S7 (your admin code on your phone).
+**Only 5 minutes?** S10 (the image security fixes), S1 (deploy rounds 32–49), then S9 (Munich and Toronto, about an hour, mostly waiting), then try the two cards (Q59) and S7 (your admin code on your phone).
 
 ## Now
 
@@ -13,6 +13,12 @@ Nothing.
 - [plans/question-card/README.md](plans/question-card/README.md): the question card on phones; Sections and Sentence are in the app (rounds 46–47), switched in Settings. Q59 picks the one that stays. (The November plan, runs A–G, is built and in `history/plans/nov-game-fixes/`.)
 
 ## Questions
+
+**Q61. OS updates in the web image too?** Today's nginx image has the nginx fixes but still ships busybox 1.37.0-r31, which your scan flagged in the api (fixed in r35). One line in the Dockerfile installs the updates there too; a dry run showed it leaves nginx itself alone. (asked 2026-12-24)
+
+*Suggested:* yes.
+
+> **Answer:**
 
 **Q59. The question card: Sections or Sentence?** Both are in the app to try (Questions → ⚙ → Card, or Menu → Settings); Summary went in round 47. Once you've played with them: which one stays (the other goes, and so does the setting)? Also: keep "tap the tab you're on to go back to the list" (round 47), or drop it? (asked 2026-11-10, built in rounds 46–47)
 
@@ -35,6 +41,30 @@ Nothing.
 ## Your steps
 
 ### Before the next deploy
+
+- [ ] **S10. Deploy the image security fixes and remove the old images** (after you commit and push round 50; not during a game, the app restarts). **Where:** the server, as root.
+  ```bash
+  cd ~/jetlag
+  git pull --ff-only
+  # expect: a list of files with deploy/deploy.sh in it. Pull first: otherwise the old deploy.sh does this build
+  deploy/deploy.sh --no-pull
+  # expect, near the end: "Deployed <commit> (no new commits)."
+  sleep 60 && deploy/check.sh
+  # expect: "ok    no package managers in the api container", and "All checks passed."
+  cd deploy
+  docker compose exec -T api apk list -I busybox ssl_client libssl3 libcrypto3
+  # expect: busybox and ssl_client 1.38.0-r13 or newer, libssl3 and libcrypto3 3.5.10-r0 or newer
+  docker compose exec -T web nginx -v
+  # expect: nginx/1.30.9 or newer
+  docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}' | grep -E 'photon|overpass|updater'
+  # expect: nothing. If a line shows, stop here and send it to me
+  docker image rm jetlag-photon jetlag-updater wiktorn/overpass-api
+  # expect: "Untagged:" and "Deleted:" lines. Docker refuses if a container still uses one
+  du -sh data/photon data/overpass
+  # expect: "No such file or directory", or the size of old data nothing uses any more
+  ```
+  Then scan again in Arcane. Expect: no photon, overpass or updater image, and none of the listed rows for the api. After the next `deploy/update-data.sh`, `docker image ls jetlag-updater` should list no image.
+  **Done:**
 
 - [ ] **S1. Deploy rounds 32–49 and check.** **Where:** the server, as root, after you commit and push round 49. `ADMIN_CODE` is already in `deploy/.env` (you set it for S5); from this deploy on, games start only with a code. After it, each phone shows the join screen once (players are new); a phone that was the hider stays the hider until the next round.
   ```bash

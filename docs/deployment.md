@@ -10,7 +10,7 @@ phones only ever talk to `jetlag.sharankov.com`.
 
 | Script                  | What it does                                                                                                      | When                                       |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `deploy/deploy.sh`      | `git pull`, rebuild the images, restart `web` and `api`. Data, games and photos are kept                          | after every push                           |
+| `deploy/deploy.sh`      | `git pull`, rebuild the images on current base images with the OS updates, restart `web` and `api`. Data, games and photos are kept                          | after every push                           |
 | `deploy/check.sh`       | Checks the containers, the app, the reference data, the basemap, the API, the public site, the backups            | a minute after `deploy.sh`, or any time    |
 | `deploy/backup.sh`      | Copies the games database (consistently), the photos and the push keys to `deploy/backups/<date>/`, keeps 14 days | nightly, from cron                         |
 | `deploy/update-data.sh` | Downloads fresh OpenStreetMap extracts and basemap tiles and rebuilds the reference data (the app keeps working)  | monthly, from cron; after a builder change |
@@ -40,8 +40,8 @@ live query; a play area outside the box isn't possible.
 exist, so the pack holds only what's inside the box.
 
 **Which airports count** as commercial is a hand-made list you can edit:
-`src/maps/datasets/airports.ts`. After changing it, `deploy.sh` (it rebuilds
-the updater image too) and then `update-data.sh`.
+`src/maps/datasets/airports.ts`. After changing it, `deploy.sh` and then
+`update-data.sh` (it builds the updater image from the current code).
 
 ## First-time setup
 
@@ -54,7 +54,7 @@ the updater image too) and then `update-data.sh`.
     ```
 3. **Build the images:**
     ```bash
-    docker compose --profile tools build
+    docker compose build --pull
     ```
 4. **Download the map data** (about 30–60 minutes the first time):
     ```bash
@@ -124,6 +124,7 @@ deploy/update-data.sh
 
 It downloads new extracts and rebuilds the reference data inside the
 `updater` container; the app keeps working throughout, so any day will do.
+The updater's image is built for each run and removed afterwards.
 `check.sh` warns when the data is more than 45 days old.
 
 ## Changing the region

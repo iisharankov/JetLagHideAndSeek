@@ -59,7 +59,7 @@ go on to step 4.
 
 ```bash
 cd ~/jetlag/deploy
-docker compose --profile tools build
+docker compose build --pull
 ```
 
 ## 5. Download and build the map data (~20–40 min)

@@ -55,8 +55,9 @@ services:
             start_period: 10s
 
     # Downloads map data and builds the reference datasets; run with
-    # `docker compose run --rm updater`.
+    # update-data.sh, which builds this image and removes it afterwards.
     updater:
+        image: jetlag-updater
         build:
             context: ..
             dockerfile: deploy/Dockerfile

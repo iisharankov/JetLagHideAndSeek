@@ -2,6 +2,15 @@
 
 Every decision and why, newest first. A reversal is a new row; the old row stays. Decisions from before the standard are at the end, as they were written, one bullet per round.
 
+## 2026-12-24, round 50: security updates in the Docker images
+
+| Decision | Why | From |
+|---|---|---|
+| **Every image build fetches the base images and installs the OS updates again** (`--pull`, `OS_UPDATES`) | Docker reused both, so fixed packages never arrived | the owner (in chat) |
+| **No npm, npx, corepack or yarn in `api` and `updater`** | nothing uses them at run time; npm's own packages were most of the api's findings | the owner (in chat); checked this round |
+| **`update-data.sh` builds the updater image and removes it afterwards; `deploy.sh` no longer builds it** | it runs about monthly and otherwise sits on the disk to be scanned | the owner asked if it could; this round |
+| **`web` doesn't run `apk upgrade`** until Q61 is answered | not in the ask | this round |
+
 ## 2026-11-14, round 49: far areas (Munich, Toronto); the map smoother; an audit
 
 | Decision | Why | From |
