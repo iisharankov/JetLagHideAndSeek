@@ -1,9 +1,9 @@
 # Builds the web app, the API and the map-data updater from the repository
 # root. Used by deploy/docker-compose.yml (targets `web`, `api`, `updater`).
 #
-# The `api` and `updater` images install the system's updates, and drop the
-# package managers node's images ship (npm, npx, corepack, yarn): nothing uses
-# them at run time, and npm's own packages (tar, undici...) fill security
+# All three images install the system's updates. `api` and `updater` also drop
+# the package managers node's images ship (npm, npx, corepack, yarn): nothing
+# uses them at run time, and npm's own packages (tar, undici...) fill security
 # scans. OS_UPDATES is a new number on every build (deploy.sh, update-data.sh):
 # without it Docker would reuse the old updates while the base image is the same.
 
@@ -20,6 +20,8 @@ RUN pnpm build && pnpm build:server && pnpm build:datasets
 
 # Static site (plus the basemap file, mounted at /tiles).
 FROM nginx:stable-alpine AS web
+ARG OS_UPDATES=
+RUN echo "OS updates: ${OS_UPDATES}" && apk upgrade --no-cache
 COPY deploy/nginx/web.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 

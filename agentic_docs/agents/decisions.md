@@ -2,6 +2,12 @@
 
 Every decision and why, newest first. A reversal is a new row; the old row stays. Decisions from before the standard are at the end, as they were written, one bullet per round.
 
+## 2026-12-24, round 52: OS updates in the web image
+
+| Decision | Why | From |
+|---|---|---|
+| **`web` runs `apk upgrade` on every build too** (reverses round 50's last row; Q61) | the scan still flagged busybox 1.37.0-r31 in `web`, the one image without the updates | the owner (in chat) |
+
 ## 2026-12-24, round 50: security updates in the Docker images
 
 | Decision | Why | From |

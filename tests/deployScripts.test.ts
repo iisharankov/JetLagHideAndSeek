@@ -191,13 +191,18 @@ describe("Dockerfile", () => {
         stages.find((s) => s.split("\n")[0].endsWith(` AS ${name}`))!;
 
     it.each([
-        ["api", /apk upgrade/],
+        ["web", /apk upgrade --no-cache/],
+        ["api", /apk upgrade --no-cache/],
         ["updater", /apt-get upgrade/],
-    ])("%s: OS updates behind OS_UPDATES, no package managers", (name, up) => {
+    ])("%s: OS updates behind OS_UPDATES", (name, up) => {
         const text = stage(name);
         // Docker reuses a layer unless an ARG it can see has changed.
         expect(text.indexOf("ARG OS_UPDATES")).toBeGreaterThan(-1);
         expect(text.indexOf("ARG OS_UPDATES")).toBeLessThan(text.search(up));
+    });
+
+    it.each(["api", "updater"])("%s: no package managers", (name) => {
+        const text = stage(name);
         for (const path of [
             "/usr/local/lib/node_modules",
             "/opt/yarn-*",

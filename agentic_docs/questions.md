@@ -1,6 +1,6 @@
 # Questions and your steps
 
-Updated 2026-12-24 (round 51). Write after `> **Answer:**`. "yes" takes the suggestion. A blank means you haven't answered: it stays here and nothing is built for it. Answered items move to agentic_docs/rounds/.
+Updated 2026-12-24 (round 52). Write after `> **Answer:**`. "yes" takes the suggestion. A blank means you haven't answered: it stays here and nothing is built for it. Answered items move to agentic_docs/rounds/.
 
 **Only 5 minutes?** Q48 and S4 (nightly backups), then try the two cards (Q59) and S7 (your admin code on your phone).
 
@@ -13,12 +13,6 @@ Nothing.
 - [plans/question-card/README.md](plans/question-card/README.md): the question card on phones; Sections and Sentence are in the app (rounds 46–47), switched in Settings. Q59 picks the one that stays. (The November plan, runs A–G, is built and in `history/plans/nov-game-fixes/`.)
 
 ## Questions
-
-**Q61. OS updates in the web image too?** Today's nginx image has the nginx fixes but still ships busybox 1.37.0-r31, which your scan flagged in the api (fixed in r35). One line in the Dockerfile installs the updates there too; a dry run showed it leaves nginx itself alone. (asked 2026-12-24)
-
-*Suggested:* yes.
-
-> **Answer:**
 
 **Q59. The question card: Sections or Sentence?** Both are in the app to try (Questions → ⚙ → Card, or Menu → Settings); Summary went in round 47. Once you've played with them: which one stays (the other goes, and so does the setting)? Also: keep "tap the tab you're on to go back to the list" (round 47), or drop it? (asked 2026-11-10, built in rounds 46–47)
 
@@ -41,6 +35,18 @@ Nothing.
 ## Your steps
 
 ### Before the next deploy
+
+- [ ] **S11. Deploy round 52** (OS updates in the web image). **Where:** the server, as root, after you commit and push. A few minutes; the site is away for some seconds.
+  ```bash
+  cd /root/myServices/jetlag && deploy/deploy.sh
+  # expect: ends "Deployed <new commit> (was <old commit>):" and "Give the containers a minute, then run deploy/check.sh."
+  docker compose -f deploy/docker-compose.yml exec -T web apk list -I 2>/dev/null | grep -E '^(busybox|ssl_client)'
+  # expect: busybox, busybox-binsh and ssl_client, each 1.37.0-r35 or newer
+  sleep 60 && deploy/check.sh
+  # expect: no FAIL line, and "All checks passed."
+  ```
+  Then scan `jetlag-web` again: the 9 high rows are gone.
+  **Done:**
 
 - [ ] **S1. Deploy rounds 32–49 and check.** **Where:** the server, as root, after you commit and push round 49. `ADMIN_CODE` is already in `deploy/.env` (you set it for S5); from this deploy on, games start only with a code. After it, each phone shows the join screen once (players are new); a phone that was the hider stays the hider until the next round.
   ```bash
