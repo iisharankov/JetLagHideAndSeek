@@ -3,6 +3,7 @@ dist
 server/dist
 public/arcgis
 deploy/data
+deploy/backups
 deploy/.env
 test-results
 playwright-report

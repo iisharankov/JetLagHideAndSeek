@@ -1,8 +1,8 @@
 # Questions and your steps
 
-Updated 2026-12-24 (round 50). Write after `> **Answer:**`. "yes" takes the suggestion. A blank means you haven't answered: it stays here and nothing is built for it. Answered items move to agentic_docs/rounds/.
+Updated 2026-12-24 (round 51). Write after `> **Answer:**`. "yes" takes the suggestion. A blank means you haven't answered: it stays here and nothing is built for it. Answered items move to agentic_docs/rounds/.
 
-**Only 5 minutes?** S10 (the image security fixes), S1 (deploy rounds 32–49), then S9 (Munich and Toronto, about an hour, mostly waiting), then try the two cards (Q59) and S7 (your admin code on your phone).
+**Only 5 minutes?** Q48 and S4 (nightly backups), then try the two cards (Q59) and S7 (your admin code on your phone).
 
 ## Now
 
@@ -42,30 +42,6 @@ Nothing.
 
 ### Before the next deploy
 
-- [ ] **S10. Deploy the image security fixes and remove the old images** (after you commit and push round 50; not during a game, the app restarts). **Where:** the server, as root.
-  ```bash
-  cd ~/jetlag
-  git pull --ff-only
-  # expect: a list of files with deploy/deploy.sh in it. Pull first: otherwise the old deploy.sh does this build
-  deploy/deploy.sh --no-pull
-  # expect, near the end: "Deployed <commit> (no new commits)."
-  sleep 60 && deploy/check.sh
-  # expect: "ok    no package managers in the api container", and "All checks passed."
-  cd deploy
-  docker compose exec -T api apk list -I busybox ssl_client libssl3 libcrypto3
-  # expect: busybox and ssl_client 1.38.0-r13 or newer, libssl3 and libcrypto3 3.5.10-r0 or newer
-  docker compose exec -T web nginx -v
-  # expect: nginx/1.30.9 or newer
-  docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}' | grep -E 'photon|overpass|updater'
-  # expect: nothing. If a line shows, stop here and send it to me
-  docker image rm jetlag-photon jetlag-updater wiktorn/overpass-api
-  # expect: "Untagged:" and "Deleted:" lines. Docker refuses if a container still uses one
-  du -sh data/photon data/overpass
-  # expect: "No such file or directory", or the size of old data nothing uses any more
-  ```
-  Then scan again in Arcane. Expect: no photon, overpass or updater image, and none of the listed rows for the api. After the next `deploy/update-data.sh`, `docker image ls jetlag-updater` should list no image.
-  **Done:**
-
 - [ ] **S1. Deploy rounds 32–49 and check.** **Where:** the server, as root, after you commit and push round 49. `ADMIN_CODE` is already in `deploy/.env` (you set it for S5); from this deploy on, games start only with a code. After it, each phone shows the join screen once (players are new); a phone that was the hider stays the hider until the next round.
   ```bash
   ~/jetlag/deploy/deploy.sh
@@ -80,21 +56,6 @@ Nothing.
   # expect: "syntax is ok", "test is successful", no output from reload
   ```
   Until nginx says 17m, photos over about 7 MB go as a smaller copy (the hider sees "made smaller").
-  **Done:**
-
-- [ ] **S9. Map data for Munich and Toronto** (after S1: it needs round 49's updater). **Where:** the server, as root. About 1.2 GB of downloads (Upper Bavaria 250 MB, Ontario 970 MB) and 15–40 minutes each; the app keeps working meanwhile. Run them one after the other (they share the elevation cache).
-  ```bash
-  cd ~/jetlag
-  AREA=munich deploy/update-data.sh
-  # expect, at the end: "Areas: Munich" and "Done (munich): … of map data and … of tiles (build …)"
-  AREA=toronto deploy/update-data.sh
-  # expect: "Areas: Munich, Toronto" and "Done (toronto): …"
-  deploy/check.sh
-  # expect, among the lines: "ok    area munich: data", "ok    area munich: basemap", the same for toronto
-  df -h ~/jetlag/deploy/data
-  # the downloads stay in deploy/data/osm/areas/*/downloads/ (about 1.3 GB): delete them if space is short
-  ```
-  Then on a phone: Menu → Game → Change game settings → Change (the play area) → "Search or draw instead" → "Toronto": it should be found, the map should fly there with streets drawn, and "Local rules" should say Canada. The same with "München" (Germany). Before each game: Settings → Places and the review on the map.
   **Done:**
 
 ### After deploying

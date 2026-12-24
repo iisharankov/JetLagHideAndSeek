@@ -116,7 +116,10 @@ fi
 # Far areas (round 49: AREA=munich deploy/update-data.sh and the like).
 areas=$(curl -s --max-time 10 "$WEB/data/areas.json")
 if [ "$(status "$WEB/data/areas.json")" = "200" ]; then
-    for id in $(printf '%s' "$areas" | grep -o '"id":"[^"]*"' | cut -d'"' -f4); do
+    # jq writes a space after each colon in this file.
+    ids=$(printf '%s' "$areas" | grep -oE '"id": *"[^"]*"' | cut -d'"' -f4)
+    [ -n "$ids" ] || ok "no far areas (only the main one)"
+    for id in $ids; do
         [ "$(status "$WEB/data/areas/$id/manifest.json")" = "200" ] && ok "area $id: data" || fail "area $id is listed but /data/areas/$id/manifest.json is missing"
         [ "$(status -I "$WEB/tiles/$id.pmtiles")" = "200" ] && ok "area $id: basemap" || fail "area $id has no /tiles/$id.pmtiles"
     done
@@ -166,7 +169,8 @@ if [ -d "$BACKUPS" ] && last=$(ls -1d "$BACKUPS"/*/ 2>/dev/null | sort | tail -1
 else
     warn "no backups in $BACKUPS yet: run deploy/backup.sh and schedule it"
 fi
-crontab -l 2>/dev/null | grep -q "backup.sh" && ok "backup.sh is in the crontab" || warn "backup.sh is not in this user's crontab"
+# The full path: other projects on the server have a backup.sh too.
+crontab -l 2>/dev/null | grep -v '^ *#' | grep -qF "$PWD/backup.sh" && ok "backup.sh is in the crontab" || warn "$PWD/backup.sh is not in this user's crontab"
 
 echo "== Disk"
 free=$(df -BG --output=avail . | tail -1 | tr -dc '0-9')

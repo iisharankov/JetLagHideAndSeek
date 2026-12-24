@@ -34,6 +34,7 @@ playwright-report/
 server/dist/
 data/
 deploy/data/
+deploy/backups/
 
 # Reference datasets for `pnpm dev` (scripts/build-dev-data.sh)
 public/data/

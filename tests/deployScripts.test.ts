@@ -131,6 +131,51 @@ describe("check.sh and the api container's package managers", () => {
     });
 });
 
+describe("check.sh and the far areas", () => {
+    // areas.json as jq writes it in update-data.sh: over several lines.
+    const serve = (areas: object[], missing = "nothing-missing") => {
+        const file = join(dir, "areas.json");
+        writeFileSync(file, JSON.stringify({ areas }, null, 2));
+        stub(
+            "curl",
+            `case "$*" in
+                *${missing}*) echo 404 ;;
+                *http_code*) echo 200 ;;
+                *areas.json*) cat "${file}" ;;
+            esac`,
+        );
+    };
+
+    it("checks every listed area's data and basemap", () => {
+        serve([{ id: "munich" }, { id: "toronto" }], "toronto.pmtiles");
+        const { stdout } = run("check.sh");
+        expect(stdout).toContain("ok    area munich: data");
+        expect(stdout).toContain("ok    area munich: basemap");
+        expect(stdout).toContain("ok    area toronto: data");
+        expect(stdout).toContain("FAIL  area toronto has no");
+    });
+
+    it("says so when the list is empty", () => {
+        serve([]);
+        expect(run("check.sh").stdout).toContain("ok    no far areas");
+    });
+});
+
+describe("check.sh and the backup's crontab line", () => {
+    const line = (out: string) =>
+        out.split("\n").find((l) => l.includes("crontab"));
+
+    it("isn't fooled by another project's backup.sh", () => {
+        stub("crontab", 'echo "0 3 * * 0 /money/other/deploy/backup.sh"');
+        expect(line(run("check.sh").stdout)).toMatch(/^warn /);
+    });
+
+    it("finds this project's", () => {
+        stub("crontab", `echo "30 3 * * * ${dir}/deploy/backup.sh >> log"`);
+        expect(line(run("check.sh").stdout)).toMatch(/^ok /);
+    });
+});
+
 describe("the scripts", () => {
     it("are valid bash", () => {
         for (const name of ["deploy.sh", "check.sh", "update-data.sh"])
